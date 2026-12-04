@@ -20,7 +20,10 @@ export 'auth_state.dart';
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({required AuthRepository authRepository})
     : _authRepository = authRepository,
-      super(const AuthState.idle()) {
+      // Start in `restoring` so route guards and the splash wait for the
+      // persisted session to load (see [AppStarted]) instead of treating the
+      // user as signed out on a cold start or web deep link.
+      super(const AuthState(phase: AuthPhase.restoring)) {
     on<AppStarted>(_onAppStarted);
     on<EmailSignInRequested>(_onEmailSignIn);
     on<GoogleSignInRequested>(_onGoogleSignIn);
@@ -40,12 +43,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   /// their stored profile and move straight to [AuthPhase.authenticated];
   /// otherwise the flow stays idle and the app shows Sign in.
   Future<void> _onAppStarted(AppStarted event, Emitter<AuthState> emit) async {
-    final AuthUser? current = _authRepository.currentUser;
+    final AuthUser? current = await _authRepository.restoreSession();
     if (current == null || current.isGuest || current.id == null) {
-      return; // no restorable real session; remain idle
+      emit(const AuthState.idle()); // no restorable real session
+      return;
     }
-
-    emit(state.copyWith(phase: AuthPhase.restoring, clearError: true));
     try {
       await _authRepository.updateLastAppOpened(current.id!);
       final AuthUser profile =

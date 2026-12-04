@@ -22,6 +22,9 @@ class MockAuthRepository implements AuthRepository {
   @override
   AuthUser? get currentUser => _currentUser;
 
+  @override
+  Future<AuthUser?> restoreSession() async => _currentUser;
+
   String _key(String email) => email.trim().toLowerCase();
 
   @override

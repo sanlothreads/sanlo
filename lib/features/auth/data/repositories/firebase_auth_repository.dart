@@ -41,6 +41,19 @@ class FirebaseAuthRepository implements AuthRepository {
   AuthUser? get currentUser => _mapUser(_auth.currentUser);
 
   @override
+  Future<AuthUser?> restoreSession() async {
+    try {
+      final User? user = await _auth
+          .authStateChanges()
+          .first
+          .timeout(const Duration(seconds: 5), onTimeout: () => null);
+      return _mapUser(user);
+    } catch (_) {
+      return currentUser;
+    }
+  }
+
+  @override
   Future<AuthUser> signInWithEmail({
     required String email,
     required String password,

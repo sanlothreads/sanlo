@@ -56,6 +56,11 @@ abstract interface class AuthRepository {
   /// Signs the current user out, ending their session.
   Future<void> signOut();
 
+  /// Waits for the persisted session to load (on web, Firebase restores it
+  /// asynchronously, so [currentUser] is `null` for a moment after startup) and
+  /// returns the signed-in user, or `null` if there is none.
+  Future<AuthUser?> restoreSession();
+
   /// Currently signed-in user, or `null` if none.
   AuthUser? get currentUser;
 }

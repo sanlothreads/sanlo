@@ -376,6 +376,12 @@ class _AdminGuardState extends State<_AdminGuard> {
     super.initState();
     final AuthState auth = context.read<AuthBloc>().state;
 
+    if (auth.phase == AuthPhase.restoring) {
+      // Cold start / web deep link: the persisted session is still loading.
+      // Wait for it to settle before deciding, rather than denying.
+      _awaitRestore();
+      return;
+    }
     // Short-circuit: unauthenticated or guest → deny without a Firebase lookup.
     // isAuthenticated is false for guests and no-session users.
     if (!auth.isAuthenticated) {
@@ -384,6 +390,19 @@ class _AdminGuardState extends State<_AdminGuard> {
     }
 
     _resolve(auth.user?.adminKey); // async; updates _access via setState
+  }
+
+  Future<void> _awaitRestore() async {
+    final AuthBloc bloc = context.read<AuthBloc>();
+    final AuthState settled = await bloc.stream.firstWhere(
+      (AuthState s) => s.phase != AuthPhase.restoring,
+    );
+    if (!mounted) return;
+    if (!settled.isAuthenticated) {
+      setState(() => _access = _AdminAccess.denied);
+      return;
+    }
+    await _resolve(settled.user?.adminKey);
   }
 
   Future<void> _resolve(String? mobile) async {
