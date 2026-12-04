@@ -383,7 +383,7 @@ class _AdminGuardState extends State<_AdminGuard> {
       return; // build() will schedule the redirect
     }
 
-    _resolve(auth.user?.mobile); // async; updates _access via setState
+    _resolve(auth.user?.adminKey); // async; updates _access via setState
   }
 
   Future<void> _resolve(String? mobile) async {

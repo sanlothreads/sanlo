@@ -13,27 +13,42 @@ sealed class AuthEvent extends Equatable {
   List<Object?> get props => const [];
 }
 
-/// Requests a one-time code for [mobile] (the 10-digit local part; the UI adds
-/// the +91 prefix). Invalid numbers surface an inline error without sending.
-final class OtpRequested extends AuthEvent {
-  const OtpRequested(this.mobile);
+/// Signs in with an existing email/password account.
+final class EmailSignInRequested extends AuthEvent {
+  const EmailSignInRequested({required this.email, required this.password});
 
-  /// The mobile number entered by the user.
-  final String mobile;
+  final String email;
+  final String password;
 
   @override
-  List<Object?> get props => [mobile];
+  List<Object?> get props => [email, password];
 }
 
-/// Submits the [code] the user typed to verify the active OTP session.
-final class OtpVerified extends AuthEvent {
-  const OtpVerified(this.code);
+/// Signs in (or up) with a Google account.
+final class GoogleSignInRequested extends AuthEvent {
+  const GoogleSignInRequested();
+}
 
-  /// The OTP code entered by the user.
-  final String code;
+/// Creates an email/password account from the sign-up form. [draft] carries the
+/// profile fields and the email; [password] is used only to create the login.
+final class EmailSignUpSubmitted extends AuthEvent {
+  const EmailSignUpSubmitted({required this.draft, required this.password});
+
+  final AuthUser draft;
+  final String password;
 
   @override
-  List<Object?> get props => [code];
+  List<Object?> get props => [draft, password];
+}
+
+/// Sends a password-reset email to [email].
+final class PasswordResetRequested extends AuthEvent {
+  const PasswordResetRequested(this.email);
+
+  final String email;
+
+  @override
+  List<Object?> get props => [email];
 }
 
 /// Requests a guest session (no credentials).
@@ -66,7 +81,8 @@ final class ProfileUpdated extends AuthEvent {
   List<Object?> get props => [user];
 }
 
-/// Submits a sign-up draft to create a new account.
+/// Submits a sign-up draft for an already signed-in user (e.g. first-time
+/// Google sign-in) to create their profile.
 final class AccountSubmitted extends AuthEvent {
   const AccountSubmitted(this.draft);
 

@@ -32,6 +32,12 @@ class AuthUser extends Equatable {
   final String? lastAppOpened;
   final String? lastOtpLogin;
 
+  /// The email address Firebase has verified for this session (Google sign-in,
+  /// or an email/password account whose address was confirmed). Never persisted.
+  /// Admin access is granted only from this value, because [email] on the
+  /// profile is user-editable and [mobile] is no longer verified.
+  final String? verifiedEmail;
+
   const AuthUser({
     this.id,
     this.isGuest = false,
@@ -44,6 +50,7 @@ class AuthUser extends Equatable {
     this.createdAt,
     this.lastAppOpened,
     this.lastOtpLogin,
+    this.verifiedEmail,
   });
 
   /// Creates a guest session: no id, [isGuest] is `true`, and no personal
@@ -59,7 +66,8 @@ class AuthUser extends Equatable {
       address = null,
       createdAt = null,
       lastAppOpened = null,
-      lastOtpLogin = null;
+      lastOtpLogin = null,
+      verifiedEmail = null;
 
   /// Returns a copy with the given fields replaced.
   ///
@@ -79,6 +87,7 @@ class AuthUser extends Equatable {
     Object? createdAt = _unset,
     Object? lastAppOpened = _unset,
     Object? lastOtpLogin = _unset,
+    Object? verifiedEmail = _unset,
   }) {
     return AuthUser(
       id: id ?? this.id,
@@ -98,7 +107,18 @@ class AuthUser extends Equatable {
       lastOtpLogin: identical(lastOtpLogin, _unset)
           ? this.lastOtpLogin
           : lastOtpLogin as String?,
+      verifiedEmail: identical(verifiedEmail, _unset)
+          ? this.verifiedEmail
+          : verifiedEmail as String?,
     );
+  }
+
+  /// The key used to look this user up on the admin allow-list: the
+  /// Firebase-verified email, or `null` when none (guests, unverified email
+  /// accounts), in which case the user can never be an admin.
+  String? get adminKey {
+    final String? e = verifiedEmail?.trim();
+    return (e == null || e.isEmpty) ? null : e;
   }
 
   @override
@@ -114,5 +134,6 @@ class AuthUser extends Equatable {
     createdAt,
     lastAppOpened,
     lastOtpLogin,
+    verifiedEmail,
   ];
 }

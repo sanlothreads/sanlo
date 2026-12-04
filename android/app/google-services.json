@@ -13,7 +13,20 @@
           "package_name": "com.example.sanlo"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "199124552386-c9nalf05lb7gkdmbc9mihvk7nm06ci9o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.sanlo",
+            "certificate_hash": "9a634534cdbf41469ba405bfd2258f6fc2764752"
+          }
+        },
+        {
+          "client_id": "199124552386-0ipbn9d0ptahcbdjib7rdd6oi3otb593.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDpQKmnDHHTa1vmh7Of7T8yzc1XLWaEp7k"
@@ -21,7 +34,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "199124552386-0ipbn9d0ptahcbdjib7rdd6oi3otb593.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "199124552386-da5kvj02macdg0v0astibs9j87j8vtgb.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.sanlo"
+              }
+            }
+          ]
         }
       }
     }

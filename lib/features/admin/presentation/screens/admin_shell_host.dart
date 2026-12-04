@@ -32,7 +32,7 @@ class AdminShellHost extends StatelessWidget {
     final AdminRepository repo = context.read<AdminRepository>();
     final AdminAccessRepository access =
         context.read<AdminAccessRepository>();
-    final String? mobile = context.read<AuthBloc>().state.user?.mobile;
+    final String? mobile = context.read<AuthBloc>().state.user?.adminKey;
 
     return MultiBlocProvider(
       providers: <BlocProvider>[

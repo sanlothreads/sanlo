@@ -37,3 +37,13 @@ String normalizeMobile(String? mobile) {
   if (digits.length <= 10) return digits;
   return digits.substring(digits.length - 10);
 }
+
+/// Normalises an admin lookup key. An email (contains `@`) is trimmed and
+/// lower-cased; anything else is treated as a phone number and reduced with
+/// [normalizeMobile].
+String normalizeAdminKey(String? key) {
+  if (key == null) return '';
+  final String trimmed = key.trim();
+  if (trimmed.contains('@')) return trimmed.toLowerCase();
+  return normalizeMobile(trimmed);
+}
