@@ -12,8 +12,9 @@ import '../bloc/auth_bloc.dart';
 
 /// Sign up ("Create your account") screen.
 ///
-/// Collects first name, last name, mobile, email, and gender, then dispatches
-/// [AccountSubmitted] with the assembled [AuthUser] draft. Navigation and
+/// Collects first name, last name, mobile, email, password, and gender, then
+/// dispatches [EmailSignUpSubmitted] (or [AccountSubmitted] when the user is
+/// already signed in with Google) with the assembled [AuthUser] draft. Navigation and
 /// loading state are driven by the app-wide [AuthBloc]:
 ///
 /// - [AuthPhase.creating] shows a spinner on the submit button.
@@ -25,10 +26,10 @@ import '../bloc/auth_bloc.dart';
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key, this.signedInUser});
 
-  /// The already-OTP-verified user reaching Sign up because no profile exists
-  /// yet. When present, its uid is carried onto the submitted draft and its
-  /// verified mobile pre-fills (and locks) the mobile field. `null` when the
-  /// screen is opened directly from the "Create an account" link.
+  /// The already signed-in user (e.g. first-time Google sign-in) reaching Sign
+  /// up because no profile exists yet. When present, its uid is carried onto
+  /// the draft, its email is locked, and no password is asked for. `null` when
+  /// the screen is opened directly from the "Create an account" link.
   final AuthUser? signedInUser;
 
   @override
@@ -40,22 +41,21 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _lastNameController = TextEditingController();
   final TextEditingController _mobileController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool _obscurePassword = true;
 
   /// Currently selected gender; defaults to [Gender.male] per the mockup.
   Gender _selectedGender = Gender.male;
 
-  /// Whether the mobile field is locked because it came from a verified OTP
-  /// sign-in (true) or is free-form (false, direct "Create an account" entry).
-  bool _mobileLocked = false;
-
+  /// True when the user is already signed in (Google) and only needs to
+  /// complete their profile: email is locked and there is no password.
+  bool get _profileOnly => widget.signedInUser != null;
   @override
   void initState() {
     super.initState();
     final AuthUser? signedIn = widget.signedInUser;
-    if (signedIn?.mobile != null) {
-      _mobileController.text = signedIn!.mobile!;
-      _mobileLocked = true;
-    }
+    if (signedIn?.email != null) _emailController.text = signedIn!.email!;
+    if (signedIn?.mobile != null) _mobileController.text = signedIn!.mobile!;
   }
 
   @override
@@ -64,6 +64,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _lastNameController.dispose();
     _mobileController.dispose();
     _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -83,11 +84,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
       isGuest: false,
       firstName: _nullIfEmpty(_firstNameController),
       lastName: _nullIfEmpty(_lastNameController),
-      mobile: signedIn?.mobile ?? _nullIfEmpty(_mobileController),
+      mobile: _nullIfEmpty(_mobileController),
       email: _nullIfEmpty(_emailController),
       gender: _selectedGender,
     );
-    context.read<AuthBloc>().add(AccountSubmitted(draft));
+    if (_profileOnly) {
+      context.read<AuthBloc>().add(AccountSubmitted(draft));
+    } else {
+      context.read<AuthBloc>().add(
+        EmailSignUpSubmitted(draft: draft, password: _passwordController.text),
+      );
+    }
   }
 
   /// Goes back to the Sign in screen, popping if possible, otherwise routing by
@@ -181,17 +188,39 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     controller: _mobileController,
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
-                    enabled: !_mobileLocked,
                   ),
                   const SizedBox(height: AppSpacing.md),
-
                   _LabeledField(
-                    label: 'Email (Optional)',
-                    hint: 'Email (Optional)',
+                    label: 'Email*',
+                    hint: 'Email',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.done,
+                    textInputAction: TextInputAction.next,
+                    enabled: !_profileOnly,
                   ),
+                  if (!_profileOnly) ...<Widget>[
+                    const SizedBox(height: AppSpacing.md),
+                    _LabeledField(
+                      label: 'Password*',
+                      hint: 'At least 6 characters',
+                      controller: _passwordController,
+                      textInputAction: TextInputAction.done,
+                      obscureText: _obscurePassword,
+                      suffixIcon: IconButton(
+                        tooltip: _obscurePassword
+                            ? 'Show password'
+                            : 'Hide password',
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.md),
 
                   // Gender segmented pills.
@@ -304,6 +333,8 @@ class _LabeledField extends StatelessWidget {
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.enabled = true,
+    this.obscureText = false,
+    this.suffixIcon,
   });
 
   final String label;
@@ -313,7 +344,8 @@ class _LabeledField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
   final bool enabled;
-
+  final bool obscureText;
+  final Widget? suffixIcon;
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -334,7 +366,8 @@ class _LabeledField extends StatelessWidget {
           keyboardType: keyboardType,
           textInputAction: textInputAction,
           textCapitalization: textCapitalization,
-          decoration: InputDecoration(hintText: hint),
+          obscureText: obscureText,
+          decoration: InputDecoration(hintText: hint, suffixIcon: suffixIcon),
         ),
       ],
     );

@@ -10,8 +10,8 @@ import 'auth_state.dart';
 export 'auth_event.dart';
 export 'auth_state.dart';
 
-/// Drives the authentication flow: OTP send/verify, guest sign-in, and account
-/// creation.
+/// Drives the authentication flow: email/password and Google sign-in, guest
+/// sign-in, and account creation.
 ///
 /// Holds a single [AuthState] whose [AuthPhase] captures where the user is in
 /// the flow. Delegates all I/O to the injected [AuthRepository].
@@ -20,10 +20,15 @@ export 'auth_state.dart';
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({required AuthRepository authRepository})
     : _authRepository = authRepository,
-      super(const AuthState.idle()) {
+      // Start in `restoring` so route guards and the splash wait for the
+      // persisted session to load (see [AppStarted]) instead of treating the
+      // user as signed out on a cold start or web deep link.
+      super(const AuthState(phase: AuthPhase.restoring)) {
     on<AppStarted>(_onAppStarted);
-    on<OtpRequested>(_onOtpRequested);
-    on<OtpVerified>(_onOtpVerified);
+    on<EmailSignInRequested>(_onEmailSignIn);
+    on<GoogleSignInRequested>(_onGoogleSignIn);
+    on<EmailSignUpSubmitted>(_onEmailSignUp);
+    on<PasswordResetRequested>(_onPasswordReset);
     on<GuestRequested>(_onGuestRequested);
     on<AccountSubmitted>(_onAccountSubmitted);
     on<ProfileUpdated>(_onProfileUpdated);
@@ -38,12 +43,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   /// their stored profile and move straight to [AuthPhase.authenticated];
   /// otherwise the flow stays idle and the app shows Sign in.
   Future<void> _onAppStarted(AppStarted event, Emitter<AuthState> emit) async {
-    final AuthUser? current = _authRepository.currentUser;
+    final AuthUser? current = await _authRepository.restoreSession();
     if (current == null || current.isGuest || current.id == null) {
-      return; // no restorable real session; remain idle
+      emit(const AuthState.idle()); // no restorable real session
+      return;
     }
-
-    emit(state.copyWith(phase: AuthPhase.restoring, clearError: true));
     try {
       await _authRepository.updateLastAppOpened(current.id!);
       final AuthUser profile =
@@ -69,78 +73,52 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  /// Validates the mobile, then requests an OTP. Invalid numbers surface an
-  /// inline error and no code is sent.
-  Future<void> _onOtpRequested(
-    OtpRequested event,
+  /// Signs in with email/password after validating the inputs.
+  Future<void> _onEmailSignIn(
+    EmailSignInRequested event,
     Emitter<AuthState> emit,
   ) async {
-    if (!Validators.isValidIndianMobile(event.mobile)) {
-      emit(
-        state.copyWith(
-          phase: AuthPhase.error,
-          errorMessage: 'Enter a valid 10-digit mobile',
-        ),
-      );
+    if (!Validators.isValidRequiredEmail(event.email)) {
+      _emitError(emit, 'Enter a valid email address');
       return;
     }
-
-    emit(state.copyWith(phase: AuthPhase.sendingOtp, clearError: true));
-    try {
-      final session = await _authRepository.sendOtp(mobile: event.mobile);
-      emit(
-        state.copyWith(
-          phase: AuthPhase.otpSent,
-          session: session,
-          clearError: true,
-        ),
-      );
-    } on Failure catch (failure) {
-      emit(
-        state.copyWith(
-          phase: AuthPhase.error,
-          errorMessage: failure.message ?? 'Could not send the OTP.',
-        ),
-      );
+    if (event.password.isEmpty) {
+      _emitError(emit, 'Enter your password');
+      return;
     }
+    emit(state.copyWith(phase: AuthPhase.signingIn, clearError: true));
+    await _completeSignIn(
+      emit,
+      () => _authRepository.signInWithEmail(
+        email: event.email,
+        password: event.password,
+      ),
+    );
   }
 
-  /// Verifies the entered code against the active session. Returns early if no
-  /// OTP has been sent yet; maps an [InvalidOtpFailure] to an inline error.
-  Future<void> _onOtpVerified(
-    OtpVerified event,
+  /// Signs in with Google.
+  Future<void> _onGoogleSignIn(
+    GoogleSignInRequested event,
     Emitter<AuthState> emit,
   ) async {
-    final session = state.session;
-    if (session == null) return; // cannot verify before sending
+    emit(state.copyWith(phase: AuthPhase.signingIn, clearError: true));
+    await _completeSignIn(emit, _authRepository.signInWithGoogle);
+  }
 
-    if (!Validators.isValidOtp(event.code)) {
-      emit(
-        state.copyWith(
-          phase: AuthPhase.error,
-          errorMessage: 'Enter a valid 6-digit OTP code',
-        ),
-      );
-      return;
-    }
-
-    emit(state.copyWith(phase: AuthPhase.verifying, clearError: true));
+  /// Runs [signIn], then decides where the user goes: an existing profile in
+  /// the backing store means they are registered (-> Home); a missing one means
+  /// they must complete the Sign up form first.
+  Future<void> _completeSignIn(
+    Emitter<AuthState> emit,
+    Future<AuthUser> Function() signIn,
+  ) async {
     try {
-      final user = await _authRepository.verifyOtp(
-        sessionId: session.sessionId,
-        code: event.code,
-      );
-
-      // After a successful OTP sign-in, decide where the user goes: an existing
-      // profile in the backing store means they are registered (-> Home), a
-      // missing one means they must complete the Sign up form first.
+      final AuthUser user = await signIn();
       final String? uid = user.id;
       final bool registered =
           uid != null && await _authRepository.isRegistered(uid);
-
       if (registered) {
-        // Update lastOtpLogin and lastAppOpened for existing registered users.
-        await _authRepository.updateLastOtpLogin(uid);
+        await _authRepository.updateLastLogin(uid);
         // Load the stored profile so Home/Profile have the full details.
         final AuthUser profile = await _authRepository.loadProfile(uid) ?? user;
         emit(
@@ -159,18 +137,66 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           ),
         );
       }
-    } on InvalidOtpFailure {
-      emit(
-        state.copyWith(phase: AuthPhase.error, errorMessage: 'Incorrect code'),
-      );
     } on Failure catch (failure) {
+      _emitError(emit, failure.message ?? 'Could not sign in.');
+    }
+  }
+
+  /// Creates an email/password account plus its profile.
+  Future<void> _onEmailSignUp(
+    EmailSignUpSubmitted event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (!Validators.isValidRequiredEmail(event.draft.email)) {
+      _emitError(emit, 'Enter a valid email address');
+      return;
+    }
+    if (!Validators.isValidPassword(event.password)) {
+      _emitError(
+        emit,
+        'Password must be at least ${Validators.minPasswordLength} characters',
+      );
+      return;
+    }
+    emit(state.copyWith(phase: AuthPhase.creating, clearError: true));
+    try {
+      final AuthUser user = await _authRepository.signUpWithEmail(
+        draftUser: event.draft,
+        password: event.password,
+      );
       emit(
         state.copyWith(
-          phase: AuthPhase.error,
-          errorMessage: failure.message ?? 'Could not verify the code.',
+          phase: AuthPhase.authenticated,
+          user: user,
+          clearError: true,
         ),
       );
+    } on Failure catch (failure) {
+      _emitError(emit, failure.message ?? 'Could not create your account.');
     }
+  }
+
+  /// Sends a password-reset email.
+  Future<void> _onPasswordReset(
+    PasswordResetRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (!Validators.isValidRequiredEmail(event.email)) {
+      _emitError(emit, 'Enter your email address above first');
+      return;
+    }
+    try {
+      await _authRepository.sendPasswordReset(event.email);
+      emit(
+        state.copyWith(phase: AuthPhase.passwordResetSent, clearError: true),
+      );
+    } on Failure catch (failure) {
+      _emitError(emit, failure.message ?? 'Could not send the reset email.');
+    }
+  }
+
+  void _emitError(Emitter<AuthState> emit, String message) {
+    emit(state.copyWith(phase: AuthPhase.error, errorMessage: message));
   }
 
   /// Starts a guest session; the resulting user has `isGuest == true`. Any

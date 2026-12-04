@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/image_placeholder.dart';
 import '../../../../core/widgets/section_card.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../catalog/domain/entities/category.dart';
@@ -147,6 +148,16 @@ class AdminProductsScreen extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
+          ImagePlaceholder(
+            imageUrl: p.imageUrls.isNotEmpty ? p.imageUrls.first : null,
+            width: 40,
+            height: 40,
+            borderRadius: AppRadius.smAll,
+            backgroundColor: AppColors.cardPink,
+            foregroundColor: AppColors.iconCrimson,
+            icon: Icons.checkroom,
+          ),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

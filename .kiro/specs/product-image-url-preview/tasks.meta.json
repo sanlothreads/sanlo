@@ -1,0 +1,327 @@
+{
+  "pbtResults": {
+    "6.1 Write property test for URL classification": {
+      "status": "passed",
+      "lastRunTimestamp": 1793992274421
+    },
+    "6.4 Write property test for per-row edit isolation": {
+      "status": "passed",
+      "lastRunTimestamp": 1793992485091
+    },
+    "6.7 Write property test for equivalent text not refetching": {
+      "status": "passed",
+      "lastRunTimestamp": 1793992800107
+    }
+  },
+  "executionHistory": {
+    "1.1 Implement `classifyImageUrl` and eligibility types": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991950707
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991966827
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992016626
+      }
+    ],
+    "1.2 Implement the `ImageUrlPreview` stateful widget": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991950811
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992021736
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992097926
+      }
+    ],
+    "2.1 Update `_imageUrlsSection()` in `admin_product_form_screen.dart`": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991950858
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992106411
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992178874
+      }
+    ],
+    "3. Checkpoint - Ensure the code compiles": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991950931
+      }
+    ],
+    "4.1 Create shared image provider helpers": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991950953
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992106792
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992179096
+      }
+    ],
+    "5.1 Write example tests for `classifyImageUrl` and `normalizeImageUrl`": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991950985
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992187472
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992592040
+      }
+    ],
+    "5.2 Write widget tests for `ImageUrlPreview`": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951002
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992187525
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992390467
+      }
+    ],
+    "5.3 Write widget tests for `AdminProductFormScreen`": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951023
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992187568
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992390861
+      }
+    ],
+    "6.1 Write property test for URL classification": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951040
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992187767
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992592565
+      }
+    ],
+    "6.2 Write property test for fetch eligibility and state": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951057
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992190851
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992390891
+      }
+    ],
+    "6.3 Write property test for debounce coalescing": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951074
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992603320
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992733601
+      }
+    ],
+    "6.4 Write property test for per-row edit isolation": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951103
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992390941
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992514680
+      }
+    ],
+    "6.5 Write property test for disposal cancelling pending work": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951132
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992603382
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992733671
+      }
+    ],
+    "6.6 Write property test for row removal binding": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951152
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992742097
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992814995
+      }
+    ],
+    "6.7 Write property test for equivalent text not refetching": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951173
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992742629
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992814128
+      }
+    ],
+    "6.8 Write property test for one preview per row": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951194
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992823402
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992909262
+      }
+    ],
+    "7.1 Run `flutter analyze` and `flutter test`": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793991951216
+      },
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992913737
+      }
+    ],
+    "1. Build the ImageUrlPreview widget and URL classifier": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992097946
+      }
+    ],
+    "2. Integrate the preview into the product form": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992178939
+      }
+    ],
+    "4. Add test helpers": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992179117
+      }
+    ],
+    "5. Add widget and example tests": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992592085
+      }
+    ],
+    "6. Add property tests (Glados)": [
+      {
+        "executionId": "f0e4aa2a-4349-4eb4-a256-e26d11391d5a",
+        "chatSessionId": "sess_531a57f6-ac2e-410a-8a9f-aa2618c8f1c2",
+        "timestamp": 1793992909302
+      }
+    ]
+  }
+}

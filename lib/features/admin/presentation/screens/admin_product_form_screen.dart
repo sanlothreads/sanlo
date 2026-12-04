@@ -9,15 +9,24 @@ import '../../../../core/widgets/responsive_center.dart';
 import '../../../catalog/domain/entities/category.dart';
 import '../../domain/entities/admin_product.dart';
 import '../cubit/admin_products_cubit.dart';
+import '../widgets/image_url_preview.dart';
 
 /// Add/Edit product form. When [product] is null the form adds a new product;
 /// otherwise it pre-fills and updates the existing one. Saving upserts through
 /// [AdminProductsCubit] and pops.
 class AdminProductFormScreen extends StatefulWidget {
-  const AdminProductFormScreen({super.key, this.product, required this.onDone});
+  const AdminProductFormScreen({
+    super.key,
+    this.product,
+    required this.onDone,
+    this.imageProviderFactory,
+  });
 
   final AdminProduct? product;
   final VoidCallback onDone;
+
+  /// Optional override for how URL previews fetch images (used by tests).
+  final ImageProviderFactory? imageProviderFactory;
 
   @override
   State<AdminProductFormScreen> createState() => _AdminProductFormScreenState();
@@ -377,9 +386,16 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
           const SizedBox(height: AppSpacing.xs),
           for (int i = 0; i < _urlControllers.length; i++) ...<Widget>[
             Padding(
+              key: ObjectKey(_urlControllers[i]),
               padding: const EdgeInsets.only(bottom: AppSpacing.xs),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  ImageUrlPreview(
+                    controller: _urlControllers[i],
+                    imageProviderFactory: widget.imageProviderFactory,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: TextFormField(
                       controller: _urlControllers[i],

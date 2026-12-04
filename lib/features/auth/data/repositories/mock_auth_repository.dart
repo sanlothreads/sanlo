@@ -1,23 +1,21 @@
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/auth_user.dart';
-import '../../domain/entities/otp_session.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 /// In-memory mock implementation of [AuthRepository].
 ///
-/// Accepts any mobile number, uses the fixed OTP code `0000`, and never fails
-/// account creation. Intended for local development and testing before a real
+/// Keeps accounts (email -> password) in memory; Google sign-in signs in a
+/// fixed demo user. Intended for local development and testing before a real
 /// backend is wired in.
 class MockAuthRepository implements AuthRepository {
-  /// The fixed OTP code accepted by [verifyOtp] in the mock.
-  static const String _mockOtpCode = '0000';
+  /// Registered email/password accounts, keyed by lower-cased email.
+  final Map<String, String> _passwords = {};
 
-  /// How long an OTP session remains valid.
-  static const Duration _sessionTtl = Duration(minutes: 5);
+  /// Ids of registered accounts, keyed by lower-cased email.
+  final Map<String, String> _ids = {};
 
-  /// Tracks the mobile number associated with each active session id so
-  /// [verifyOtp] can recover the mobile after [sendOtp].
-  final Map<String, String> _sessionMobiles = {};
+  /// In-memory store of registered profiles, keyed by user id.
+  final Map<String, AuthUser> _profiles = {};
 
   AuthUser? _currentUser;
 
@@ -25,40 +23,53 @@ class MockAuthRepository implements AuthRepository {
   AuthUser? get currentUser => _currentUser;
 
   @override
-  Future<OtpSession> sendOtp({required String mobile}) async {
-    final now = DateTime.now();
-    final sessionId = 'mock-session-$mobile-${now.microsecondsSinceEpoch}';
-    _sessionMobiles[sessionId] = mobile;
-    return OtpSession(
-      sessionId: sessionId,
-      mobile: mobile,
-      expiresAt: now.add(_sessionTtl),
-    );
-  }
+  Future<AuthUser?> restoreSession() async => _currentUser;
+
+  String _key(String email) => email.trim().toLowerCase();
 
   @override
-  Future<AuthUser> verifyOtp({
-    required String sessionId,
-    required String code,
+  Future<AuthUser> signInWithEmail({
+    required String email,
+    required String password,
   }) async {
-    if (code != _mockOtpCode) {
-      throw const InvalidOtpFailure('Incorrect OTP code.');
+    final String key = _key(email);
+    if (_passwords[key] != password) {
+      throw const AuthFailure('Incorrect email or password.');
     }
-
-    final mobile = _sessionMobiles[sessionId];
-    final user = AuthUser(
-      id: 'mock-user-${DateTime.now().microsecondsSinceEpoch}',
-      isGuest: false,
-      mobile: mobile,
-    );
+    final AuthUser user = AuthUser(id: _ids[key], email: key);
     _currentUser = user;
     return user;
   }
 
-  /// In-memory store of registered profiles, keyed by user id. Populated by
-  /// [createAccount] so [isRegistered] / [loadProfile] mirror the Firebase
-  /// behaviour without a backing database.
-  final Map<String, AuthUser> _profiles = {};
+  @override
+  Future<AuthUser> signUpWithEmail({
+    required AuthUser draftUser,
+    required String password,
+  }) async {
+    final String key = _key(draftUser.email ?? '');
+    if (_passwords.containsKey(key)) {
+      throw const AuthFailure(
+        'An account already exists with this email. Try signing in.',
+      );
+    }
+    final String id = 'mock-user-${DateTime.now().microsecondsSinceEpoch}';
+    _passwords[key] = password;
+    _ids[key] = id;
+    _currentUser = AuthUser(id: id, email: key);
+    return createAccount(draftUser.copyWith(email: key));
+  }
+
+  @override
+  Future<AuthUser> signInWithGoogle() async {
+    const String email = 'google.user@example.com';
+    final String id = _ids.putIfAbsent(email, () => 'mock-google-user');
+    final AuthUser user = AuthUser(id: id, email: email, verifiedEmail: email);
+    _currentUser = user;
+    return user;
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {}
 
   @override
   Future<bool> isRegistered(String uid) async => _profiles.containsKey(uid);
@@ -68,13 +79,17 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<AuthUser> createAccount(AuthUser draftUser) async {
-    // Prefer the signed-in user's id so a profile created right after OTP
-    // verification is keyed the same way [isRegistered] later looks it up.
+    // Prefer the signed-in user's id so the profile is keyed the same way
+    // [isRegistered] later looks it up.
     final String id =
         _currentUser?.id ??
         draftUser.id ??
         'mock-user-${DateTime.now().microsecondsSinceEpoch}';
-    final user = draftUser.copyWith(id: id, isGuest: false);
+    final AuthUser user = draftUser.copyWith(
+      id: id,
+      isGuest: false,
+      verifiedEmail: _currentUser?.verifiedEmail,
+    );
     _profiles[id] = user;
     _currentUser = user;
     return user;
@@ -82,11 +97,10 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<AuthUser> updateProfile(AuthUser user) async {
-    // Pin uid + mobile to the current identity, then store the edit.
     final AuthUser toSave = user.copyWith(
       id: _currentUser?.id ?? user.id,
       isGuest: false,
-      mobile: _currentUser?.mobile ?? user.mobile,
+      verifiedEmail: _currentUser?.verifiedEmail,
     );
     final String? id = toSave.id;
     if (id != null) _profiles[id] = toSave;
@@ -105,7 +119,7 @@ class MockAuthRepository implements AuthRepository {
   Future<void> updateLastAppOpened(String uid) async {}
 
   @override
-  Future<void> updateLastOtpLogin(String uid) async {}
+  Future<void> updateLastLogin(String uid) async {}
 
   @override
   Future<void> signOut() async {

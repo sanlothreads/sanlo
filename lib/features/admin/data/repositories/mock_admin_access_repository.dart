@@ -5,11 +5,14 @@ import '../../domain/repositories/admin_access_repository.dart';
 /// database.
 class MockAdminAccessRepository implements AdminAccessRepository {
   MockAdminAccessRepository({Map<String, String>? admins})
-      : _admins = admins ??
-            const <String, String>{
-              '+917665773775': 'SANLO THREADS',
-              '+919137790025': 'HIMANSHU KUMAWAT',
-            };
+    : _admins =
+          admins ??
+          const <String, String>{
+            '+917665773775': 'SANLO THREADS',
+            '+919137790025': 'HIMANSHU KUMAWAT',
+            'admin@sanlo.test': 'SANLO THREADS',
+            'admin2@sanlo.test': 'HIMANSHU KUMAWAT',
+          };
 
   /// Map of admin mobile (any format) to display name.
   final Map<String, String> _admins;
@@ -20,10 +23,10 @@ class MockAdminAccessRepository implements AdminAccessRepository {
 
   @override
   Future<AdminAccount?> lookupAdmin(String? mobile) async {
-    final String target = normalizeMobile(mobile);
+    final String target = normalizeAdminKey(mobile);
     if (target.isEmpty) return null;
     for (final MapEntry<String, String> e in _admins.entries) {
-      if (normalizeMobile(e.key) == target) {
+      if (normalizeAdminKey(e.key) == target) {
         return AdminAccount(name: e.value, mobile: e.key);
       }
     }

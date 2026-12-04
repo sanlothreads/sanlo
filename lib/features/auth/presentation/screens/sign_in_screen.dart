@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,16 +15,15 @@ import '../bloc/auth_bloc.dart';
 /// The Sign in / Welcome screen.
 ///
 /// Presents the brand header with a "Skip" (continue-as-guest) action, a hero
-/// placeholder, the headline/subtext, a `+91` mobile entry, a revealed OTP
-/// field once a code has been sent, a "Continue as guest" secondary action,
-/// and a "Create an account" link to the Sign up screen.
+/// placeholder, the headline/subtext, email + password fields with a "Forgot
+/// password?" link, a "Continue with Google" button, a "Continue as guest"
+/// secondary action, and a "Create an account" link to the Sign up screen.
 ///
 /// The screen is purely presentational around the app-wide [AuthBloc]: it reads
 /// the bloc via `context.read` and reacts to [AuthState] through a
 /// [BlocConsumer]. It does not create a [BlocProvider] — `app.dart` provides the
-/// bloc. On [AuthPhase.authenticated] it navigates to Home.
-///
-/// Validates Requirements 1.1, 1.2, 1.3, 1.4, 1.6, 1.7.
+/// bloc. On [AuthPhase.authenticated] it navigates to Home (or the Admin
+/// Dashboard for admins); on [AuthPhase.needsRegistration] it opens Sign up.
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
 
@@ -34,8 +32,9 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final TextEditingController _mobileController = TextEditingController();
-  final TextEditingController _otpController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool _obscurePassword = true;
 
   /// Guards against running the post-auth navigation more than once.
   bool _routing = false;
@@ -49,67 +48,69 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   void dispose() {
-    _mobileController.dispose();
-    _otpController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
-  void _sendOtp() {
+  void _signIn() {
     FocusScope.of(context).unfocus();
-    context.read<AuthBloc>().add(OtpRequested(_mobileController.text.trim()));
+    context.read<AuthBloc>().add(
+      EmailSignInRequested(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      ),
+    );
   }
 
-  void _verifyOtp() {
+  void _signInWithGoogle() {
     FocusScope.of(context).unfocus();
-    context.read<AuthBloc>().add(OtpVerified(_otpController.text.trim()));
+    context.read<AuthBloc>().add(const GoogleSignInRequested());
   }
 
-  void _changeNumber() {
-    _otpController.clear();
-    context.read<AuthBloc>().add(const AuthReset());
+  void _forgotPassword() {
+    FocusScope.of(context).unfocus();
+    context.read<AuthBloc>().add(
+      PasswordResetRequested(_emailController.text.trim()),
+    );
   }
 
   void _continueAsGuest() {
     context.read<AuthBloc>().add(const GuestRequested());
   }
 
-  /// After OTP verification, check the admin allow-list (Firebase `admin` node)
-  /// *first*: an admin lands on the Admin Dashboard regardless of whether they
-  /// have a customer profile. Otherwise fall back to the normal flow — Home for
-  /// a registered user, or Sign up when the number has no profile yet.
+  /// After sign-in, check the admin allow-list (Firebase `admin` node) *first*:
+  /// an admin lands on the Admin Dashboard regardless of whether they have a
+  /// customer profile. Otherwise fall back to the normal flow — Home for a
+  /// registered user, or Sign up when the account has no profile yet.
   ///
-  /// Guests skip the database admin lookup and route immediately to Home.
+  /// Guests, and users without a verified email, skip the admin lookup.
   Future<void> _handleAuthed(AuthState state) async {
     if (_routing) return;
     _routing = true;
-
     final AuthUser? user = state.user;
-    if (user == null ||
-        user.isGuest ||
-        user.mobile == null ||
-        user.mobile!.trim().isEmpty) {
+    final String? adminKey = user?.adminKey;
+    if (user == null || user.isGuest) {
       if (!mounted) return;
       context.goNamed(Routes.homeName);
       return;
     }
-
-    final String mobile = user.mobile!;
-    final AdminAccessRepository adminAccess = context
-        .read<AdminAccessRepository>();
-    final bool isAdmin = await adminAccess.isAdmin(mobile);
-    if (!mounted) return;
-
-    if (isAdmin) {
-      context.goNamed(Routes.adminDashboardName);
-      return;
+    if (adminKey != null) {
+      final AdminAccessRepository adminAccess = context
+          .read<AdminAccessRepository>();
+      final bool isAdmin = await adminAccess.isAdmin(adminKey);
+      if (!mounted) return;
+      if (isAdmin) {
+        context.goNamed(Routes.adminDashboardName);
+        return;
+      }
     }
-
+    if (!mounted) return;
     if (state.phase == AuthPhase.needsRegistration) {
       _routing = false; // allow retry if they come back
       context.pushNamed(Routes.signUpName, extra: state.user);
       return;
     }
-
     context.goNamed(Routes.homeName);
   }
 
@@ -126,14 +127,19 @@ class _SignInScreenState extends State<SignInScreen> {
               if (state.phase == AuthPhase.authenticated ||
                   state.phase == AuthPhase.needsRegistration) {
                 _handleAuthed(state);
+              } else if (state.phase == AuthPhase.passwordResetSent) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Password reset email sent. Check your inbox.',
+                    ),
+                  ),
+                );
               }
             },
             builder: (BuildContext context, AuthState state) {
-              // Reveal the OTP field once a session exists (code was sent).
-              final bool showOtpField = state.session != null;
               final bool isBusy =
-                  state.phase == AuthPhase.sendingOtp ||
-                  state.phase == AuthPhase.verifying ||
+                  state.phase == AuthPhase.signingIn ||
                   state.phase == AuthPhase.creating;
               final bool hasError = state.phase == AuthPhase.error;
 
@@ -172,15 +178,50 @@ class _SignInScreenState extends State<SignInScreen> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    _buildMobileLabel(textTheme),
+                    _buildLabel(textTheme, 'Email'),
                     const SizedBox(height: AppSpacing.sm),
-                    _buildMobileRow(enabled: !isBusy && !showOtpField),
-                    if (showOtpField) ...<Widget>[
-                      const SizedBox(height: AppSpacing.md),
-                      _buildOtpLabel(textTheme, isBusy: isBusy),
-                      const SizedBox(height: AppSpacing.sm),
-                      _buildOtpField(enabled: !isBusy),
-                    ],
+                    TextField(
+                      controller: _emailController,
+                      enabled: !isBusy,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const <String>[AutofillHints.email],
+                      decoration: const InputDecoration(hintText: 'Email'),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _buildLabel(textTheme, 'Password'),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextField(
+                      controller: _passwordController,
+                      enabled: !isBusy,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const <String>[AutofillHints.password],
+                      onSubmitted: isBusy ? null : (_) => _signIn(),
+                      decoration: InputDecoration(
+                        hintText: 'Password',
+                        suffixIcon: IconButton(
+                          tooltip: _obscurePassword
+                              ? 'Show password'
+                              : 'Hide password',
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: isBusy ? null : _forgotPassword,
+                        child: const Text('Forgot password?'),
+                      ),
+                    ),
                     if (hasError && state.errorMessage != null) ...<Widget>[
                       const SizedBox(height: AppSpacing.sm),
                       Text(
@@ -192,9 +233,18 @@ class _SignInScreenState extends State<SignInScreen> {
                     ],
                     const SizedBox(height: AppSpacing.lg),
                     PrimaryButton(
-                      label: showOtpField ? 'Verify OTP' : 'Send OTP',
+                      label: 'Sign in',
                       loading: isBusy,
-                      onPressed: showOtpField ? _verifyOtp : _sendOtp,
+                      onPressed: _signIn,
+                    ),
+                    const SizedBox(height: AppSpacing.smd),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: isBusy ? null : _signInWithGoogle,
+                        icon: const Icon(Icons.g_mobiledata, size: 28),
+                        label: const Text('Continue with Google'),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.smd),
                     SizedBox(
@@ -234,113 +284,13 @@ class _SignInScreenState extends State<SignInScreen> {
     );
   }
 
-  Widget _buildMobileLabel(TextTheme textTheme) {
+  Widget _buildLabel(TextTheme textTheme, String text) {
     return Text(
-      'Mobile number',
+      text,
       style: textTheme.labelLarge?.copyWith(
         color: AppColors.textPrimary,
         fontWeight: FontWeight.w600,
       ),
-    );
-  }
-
-  Widget _buildMobileRow({required bool enabled}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.smd,
-          ),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceMuted,
-            borderRadius: AppRadius.smAll,
-            border: Border.all(color: AppColors.border),
-          ),
-          child: const Text(
-            '+91',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: TextField(
-            controller: _mobileController,
-            enabled: enabled,
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.next,
-            autofillHints: const <String>[
-              AutofillHints.telephoneNumberNational,
-            ],
-            onSubmitted: enabled ? (_) => _sendOtp() : null,
-            inputFormatters: <TextInputFormatter>[
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(10),
-            ],
-            decoration: const InputDecoration(hintText: 'Mobile Number'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildOtpLabel(TextTheme textTheme, {required bool isBusy}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: <Widget>[
-        Text(
-          'Enter OTP',
-          style: textTheme.labelLarge?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        Row(
-          children: <Widget>[
-            TextButton(
-              onPressed: isBusy ? null : _sendOtp,
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: const Text('Resend code'),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            GestureDetector(
-              onTap: isBusy ? null : _changeNumber,
-              child: Text(
-                'Change number',
-                style: textTheme.bodySmall?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildOtpField({required bool enabled}) {
-    return TextField(
-      controller: _otpController,
-      enabled: enabled,
-      keyboardType: TextInputType.number,
-      textInputAction: TextInputAction.done,
-      autofillHints: const <String>[AutofillHints.oneTimeCode],
-      onSubmitted: enabled ? (_) => _verifyOtp() : null,
-      inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(6),
-      ],
-      decoration: const InputDecoration(hintText: '000000'),
     );
   }
 

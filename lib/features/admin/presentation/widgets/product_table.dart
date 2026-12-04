@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/image_placeholder.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../catalog/domain/entities/category.dart';
 import '../../domain/entities/admin_product.dart';
@@ -74,19 +75,14 @@ class ProductTable extends StatelessWidget {
         _C(
           child: Row(
             children: <Widget>[
-              Container(
-                width: 28,
-                height: 28,
-                decoration: const BoxDecoration(
-                  color: AppColors.cardPink,
-                  borderRadius: AppRadius.smAll,
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.checkroom,
-                  size: 16,
-                  color: AppColors.iconCrimson,
-                ),
+              ImagePlaceholder(
+                imageUrl: p.imageUrls.isNotEmpty ? p.imageUrls.first : null,
+                width: 32,
+                height: 32,
+                borderRadius: AppRadius.smAll,
+                backgroundColor: AppColors.cardPink,
+                foregroundColor: AppColors.iconCrimson,
+                icon: Icons.checkroom,
               ),
               const SizedBox(width: AppSpacing.sm),
               Flexible(

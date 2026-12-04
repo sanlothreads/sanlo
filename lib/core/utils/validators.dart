@@ -13,6 +13,9 @@ class Validators {
   /// Expected OTP length. Firebase phone-auth SMS codes are 6 digits.
   static const int otpLength = 6;
 
+  /// Minimum password length accepted by Firebase email/password auth.
+  static const int minPasswordLength = 6;
+
   /// Indian mobile numbers are 10 digits locally (the UI adds the +91 prefix).
   static const int indianMobileLength = 10;
 
@@ -73,6 +76,15 @@ class Validators {
   static String? otpError(String? input) {
     return isValidOtp(input) ? null : 'Enter the $otpLength-digit code';
   }
+
+  /// Returns `true` when [input] is a non-empty, well-formed email address.
+  static bool isValidRequiredEmail(String? input) =>
+      isNonEmpty(input) && isValidEmail(input);
+
+  /// Returns `true` when [input] is a valid password (at least
+  /// [minPasswordLength] characters).
+  static bool isValidPassword(String? input) =>
+      input != null && input.length >= minPasswordLength;
 
   /// Returns `true` when [input] is a well-formed email address.
   ///

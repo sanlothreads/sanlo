@@ -1,34 +1,46 @@
 import '../entities/auth_user.dart';
-import '../entities/otp_session.dart';
 
-/// Contract for authentication: OTP sign-in, account creation, and guest
-/// sessions. Implementations may throw an [InvalidOtpFailure] from
-/// [verifyOtp] when the code is wrong or expired.
+/// Contract for authentication: email/password and Google sign-in, account
+/// creation, and guest sessions. Implementations throw an [AuthFailure] with a
+/// user-readable message when a request fails.
 abstract interface class AuthRepository {
-  /// Requests an OTP for [mobile] (+91). Returns a session (mock: code "0000").
-  Future<OtpSession> sendOtp({required String mobile});
+  /// Signs in an existing account with [email] and [password].
+  Future<AuthUser> signInWithEmail({
+    required String email,
+    required String password,
+  });
 
-  /// Verifies [code] against [sessionId]. Returns the signed-in user on
-  /// success; throws an `InvalidOtpFailure` on an incorrect or expired code.
-  Future<AuthUser> verifyOtp({required String sessionId, required String code});
+  /// Creates a Firebase account for [draftUser]'s email with [password], saves
+  /// the profile, and returns the signed-in user.
+  Future<AuthUser> signUpWithEmail({
+    required AuthUser draftUser,
+    required String password,
+  });
+
+  /// Signs in (or up) with a Google account. The returned user may not have a
+  /// profile yet; check [isRegistered].
+  Future<AuthUser> signInWithGoogle();
+
+  /// Sends a password-reset email to [email].
+  Future<void> sendPasswordReset(String email);
 
   /// Whether a profile record already exists in the backing store for the
-  /// user identified by [uid]. Used after OTP verification to decide whether
-  /// to send the user to Home (existing account) or to the Sign up form (new
-  /// account that must be registered first).
+  /// user identified by [uid]. Used after sign-in to decide whether to send
+  /// the user to Home (existing account) or to the Sign up form (new account
+  /// that must be registered first).
   Future<bool> isRegistered(String uid);
 
   /// Loads the stored profile for [uid], or `null` when no record exists.
   Future<AuthUser?> loadProfile(String uid);
 
-  /// Creates an account from the sign-up form and persists the profile to the
-  /// backing store. Must be called while the user is already signed in (via
-  /// OTP), so the record is keyed by the authenticated uid.
+  /// Persists the profile for an already signed-in user (e.g. a first-time
+  /// Google user completing the sign-up form). The record is keyed by the
+  /// authenticated uid.
   Future<AuthUser> createAccount(AuthUser draftUser);
 
   /// Persists edited profile fields (first/last name, email, gender, address)
-  /// for the signed-in [user] to the backing store. The mobile number and uid
-  /// are never changed. Returns the saved user.
+  /// for the signed-in [user] to the backing store. The uid is never changed.
+  /// Returns the saved user.
   Future<AuthUser> updateProfile(AuthUser user);
 
   /// Starts a guest session (no credentials).
@@ -37,11 +49,17 @@ abstract interface class AuthRepository {
   /// Updates the `lastAppOpened` timestamp for an active user.
   Future<void> updateLastAppOpened(String uid);
 
-  /// Updates the `lastOtpLogin` timestamp for a user signing in via OTP.
-  Future<void> updateLastOtpLogin(String uid);
+  /// Updates the login timestamp (stored as `lastOtpLogin`) for a user who
+  /// just signed in.
+  Future<void> updateLastLogin(String uid);
 
   /// Signs the current user out, ending their session.
   Future<void> signOut();
+
+  /// Waits for the persisted session to load (on web, Firebase restores it
+  /// asynchronously, so [currentUser] is `null` for a moment after startup) and
+  /// returns the signed-in user, or `null` if there is none.
+  Future<AuthUser?> restoreSession();
 
   /// Currently signed-in user, or `null` if none.
   AuthUser? get currentUser;

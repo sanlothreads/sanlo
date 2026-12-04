@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/auth_user.dart';
-import '../../domain/entities/otp_session.dart';
 
 /// The lifecycle phase of the authentication flow.
 ///
@@ -15,21 +14,18 @@ enum AuthPhase {
   /// flight). The splash waits for this to resolve before routing.
   restoring,
 
-  /// An OTP send request is in flight.
-  sendingOtp,
+  /// A sign-in request (email/password or Google) is in flight.
+  signingIn,
 
-  /// The OTP was sent; [AuthState.session] is populated.
-  otpSent,
-
-  /// An OTP verification request is in flight.
-  verifying,
+  /// A password-reset email was sent.
+  passwordResetSent,
 
   /// A user is signed in (including guests); [AuthState.user] is populated.
   authenticated,
 
-  /// OTP was verified for a number that has no profile yet: the user is
-  /// signed in but must complete the Sign up form. [AuthState.user] carries
-  /// the signed-in identity (uid + mobile) to seed that form.
+  /// The user signed in (e.g. with Google) but has no profile yet: they must
+  /// complete the Sign up form. [AuthState.user] carries the signed-in
+  /// identity (uid + email) to seed that form.
   needsRegistration,
 
   /// An account-creation request is in flight.
@@ -49,28 +45,19 @@ enum AuthPhase {
 /// Immutable state for the [AuthBloc].
 ///
 /// A single object carrying the current [phase] plus the data gathered along
-/// the way ([session] after an OTP is sent, [user] once authenticated, and an
-/// [errorMessage] when something goes wrong).
+/// the way ([user] once authenticated, and an [errorMessage] when something
+/// goes wrong).
 class AuthState extends Equatable {
-  const AuthState({
-    required this.phase,
-    this.session,
-    this.user,
-    this.errorMessage,
-  });
+  const AuthState({required this.phase, this.user, this.errorMessage});
 
   /// The initial, idle state with no session, user, or error.
   const AuthState.idle()
     : phase = AuthPhase.idle,
-      session = null,
       user = null,
       errorMessage = null;
 
   /// Current lifecycle phase.
   final AuthPhase phase;
-
-  /// The active OTP session, present once [AuthPhase.otpSent] is reached.
-  final OtpSession? session;
 
   /// The signed-in user, present once [AuthPhase.authenticated] is reached.
   final AuthUser? user;
@@ -81,8 +68,7 @@ class AuthState extends Equatable {
   /// Whether a real (non-guest) user is signed in. True while a profile save is
   /// in flight too, since the user stays signed in throughout.
   bool get isAuthenticated =>
-      (phase == AuthPhase.authenticated ||
-          phase == AuthPhase.savingProfile) &&
+      (phase == AuthPhase.authenticated || phase == AuthPhase.savingProfile) &&
       user != null &&
       !user!.isGuest;
 
@@ -100,27 +86,23 @@ class AuthState extends Equatable {
 
   /// Returns a copy with the given fields replaced.
   ///
-  /// Because `session`, `user`, and `errorMessage` are nullable, pass the
-  /// matching `clear*` flag to explicitly reset a field to `null` (a plain
-  /// `null` argument is treated as "leave unchanged"). This is what lets a
-  /// successful OTP send clear a previous [errorMessage].
+  /// Because `user` and `errorMessage` are nullable, pass the matching
+  /// `clear*` flag to explicitly reset a field to `null` (a plain `null`
+  /// argument is treated as "leave unchanged").
   AuthState copyWith({
     AuthPhase? phase,
-    OtpSession? session,
     AuthUser? user,
     String? errorMessage,
-    bool clearSession = false,
     bool clearUser = false,
     bool clearError = false,
   }) {
     return AuthState(
       phase: phase ?? this.phase,
-      session: clearSession ? null : (session ?? this.session),
       user: clearUser ? null : (user ?? this.user),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 
   @override
-  List<Object?> get props => [phase, session, user, errorMessage];
+  List<Object?> get props => [phase, user, errorMessage];
 }

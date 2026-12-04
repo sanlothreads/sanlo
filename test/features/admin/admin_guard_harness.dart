@@ -24,8 +24,8 @@ import 'package:sanlo/features/auth/presentation/bloc/auth_bloc.dart';
 /// which runs the shell builder and therefore the guard's `initState`.
 ///
 /// The guard reads two ancestors via `context.read`:
-///   * `AuthBloc`  — for `AuthState.isAuthenticated` and `user?.mobile`.
-///   * `AdminAccessRepository` — for `isAdmin(mobile)`.
+///   * `AuthBloc`  — for `AuthState.isAuthenticated` and `user?.adminKey`.
+///   * `AdminAccessRepository` — for `isAdmin(adminKey)`.
 /// Once access is granted, `AdminShellHost` additionally reads an
 /// `AdminRepository`. The harness provides all three above `MaterialApp.router`.
 ///
@@ -43,13 +43,13 @@ import 'package:sanlo/features/auth/presentation/bloc/auth_bloc.dart';
 // --- Seeded admin / non-admin numbers (match MockAdminAccessRepository) ------
 
 /// A mobile seeded as an admin in [MockAdminAccessRepository].
-const String kAdminMobile = '+917665773775';
+const String kAdminMobile = 'admin@sanlo.test';
 
 /// A second seeded admin mobile.
-const String kAdminMobileAlt = '+919137790025';
+const String kAdminMobileAlt = 'admin2@sanlo.test';
 
 /// A valid mobile that is *not* an admin.
-const String kNonAdminMobile = '+919999999999';
+const String kNonAdminMobile = 'customer@example.com';
 
 // --- Fake AuthBloc -----------------------------------------------------------
 
@@ -70,7 +70,7 @@ FakeAuthBloc authBlocWithState(AuthState state) {
 /// An authenticated (non-guest) user signed in with [mobile].
 AuthState authedWith(String? mobile) => AuthState(
   phase: AuthPhase.authenticated,
-  user: AuthUser(id: 'u_test', mobile: mobile),
+  user: AuthUser(id: 'u_test', verifiedEmail: mobile),
 );
 
 /// A guest session (`isAuthenticated == false`).
