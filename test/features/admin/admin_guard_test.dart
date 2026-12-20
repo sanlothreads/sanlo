@@ -21,8 +21,8 @@ import 'admin_guard_harness.dart';
 /// 900). It is a stable structural marker, so tests avoid asserting on admin
 /// label text that may change.
 void main() {
-  // `verifyNever(() => stub.isAdmin(any()))` needs a registered fallback for
-  // the nullable String argument matcher.
+  // `verifyNever(() => stub.isAdmin(uid: any(named: ...)))` needs a
+  // registered fallback for the nullable String argument matcher.
   setUpAll(() => registerFallbackValue(''));
 
   tearDown(resetAdminGuardRouter);
@@ -103,7 +103,12 @@ void main() {
       expect(currentLocation(router), Routes.accessDeniedPath);
       expect(adminShell, findsNothing);
       // Short-circuit: guests never trigger a Firebase lookup (Req 4.3).
-      verifyNever(() => stub.isAdmin(any()));
+      verifyNever(
+        () => stub.isAdmin(
+          uid: any(named: 'uid'),
+          verifiedEmail: any(named: 'verifiedEmail'),
+        ),
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -123,7 +128,12 @@ void main() {
 
       expect(currentLocation(router), Routes.accessDeniedPath);
       expect(adminShell, findsNothing);
-      verifyNever(() => stub.isAdmin(any()));
+      verifyNever(
+        () => stub.isAdmin(
+          uid: any(named: 'uid'),
+          verifiedEmail: any(named: 'verifiedEmail'),
+        ),
+      );
       expect(tester.takeException(), isNull);
     });
 

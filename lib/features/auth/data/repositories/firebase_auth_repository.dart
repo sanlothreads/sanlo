@@ -43,10 +43,10 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<AuthUser?> restoreSession() async {
     try {
-      final User? user = await _auth
-          .authStateChanges()
-          .first
-          .timeout(const Duration(seconds: 5), onTimeout: () => null);
+      final User? user = await _auth.authStateChanges().first.timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => null,
+      );
       return _mapUser(user);
     } catch (_) {
       return currentUser;
@@ -228,14 +228,11 @@ class FirebaseAuthRepository implements AuthRepository {
       final String nowStr = DateFormatX.formatTimestamp();
 
       if (adminKey != null) {
-        // Logged-in user is an admin: update admin section under adminKey and logged-in uid
+        // Logged-in user is an admin: update their entry in the admin section
         final Map<String, dynamic> updates = <String, dynamic>{
           'lastAppOpened': nowStr,
         };
         await _db.ref('admin/$adminKey').update(updates);
-        if (adminKey != uid) {
-          await _db.ref('admin/$uid').update(updates);
-        }
         return;
       }
 
@@ -263,15 +260,12 @@ class FirebaseAuthRepository implements AuthRepository {
       final String nowStr = DateFormatX.formatTimestamp();
 
       if (adminKey != null) {
-        // Logged-in user is an admin: update admin section under adminKey and logged-in uid
+        // Logged-in user is an admin: update their entry in the admin section
         final Map<String, dynamic> updates = <String, dynamic>{
           'lastOtpLogin': nowStr,
           'lastAppOpened': nowStr,
         };
         await _db.ref('admin/$adminKey').update(updates);
-        if (adminKey != uid) {
-          await _db.ref('admin/$uid').update(updates);
-        }
         return;
       }
 

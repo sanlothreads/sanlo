@@ -24,8 +24,8 @@ import 'package:sanlo/features/auth/presentation/bloc/auth_bloc.dart';
 /// which runs the shell builder and therefore the guard's `initState`.
 ///
 /// The guard reads two ancestors via `context.read`:
-///   * `AuthBloc`  — for `AuthState.isAuthenticated` and `user?.adminKey`.
-///   * `AdminAccessRepository` — for `isAdmin(adminKey)`.
+///   * `AuthBloc`  — for `AuthState.isAuthenticated` and `user`.
+///   * `AdminAccessRepository` — for `isAdmin(uid:, verifiedEmail:)`.
 /// Once access is granted, `AdminShellHost` additionally reads an
 /// `AdminRepository`. The harness provides all three above `MaterialApp.router`.
 ///
@@ -91,10 +91,11 @@ class MockAdminAccessRepositoryStub extends Mock
 /// stays in its `pending` (loading) state.
 class NeverCompletingAdminAccessRepository implements AdminAccessRepository {
   @override
-  Future<bool> isAdmin(String? mobile) => Completer<bool>().future;
+  Future<bool> isAdmin({String? uid, String? verifiedEmail}) =>
+      Completer<bool>().future;
 
   @override
-  Future<AdminAccount?> lookupAdmin(String? mobile) =>
+  Future<AdminAccount?> lookupAdmin({String? uid, String? verifiedEmail}) =>
       Completer<AdminAccount?>().future;
 }
 
@@ -102,12 +103,14 @@ class NeverCompletingAdminAccessRepository implements AdminAccessRepository {
 /// fail-closed path (Req 5.1/5.2).
 class ThrowingAdminAccessRepository implements AdminAccessRepository {
   @override
-  Future<bool> isAdmin(String? mobile) async =>
+  Future<bool> isAdmin({String? uid, String? verifiedEmail}) async =>
       throw StateError('admin lookup failed');
 
   @override
-  Future<AdminAccount?> lookupAdmin(String? mobile) async =>
-      throw StateError('admin lookup failed');
+  Future<AdminAccount?> lookupAdmin({
+    String? uid,
+    String? verifiedEmail,
+  }) async => throw StateError('admin lookup failed');
 }
 
 // --- Harness -----------------------------------------------------------------

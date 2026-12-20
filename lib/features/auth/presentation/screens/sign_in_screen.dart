@@ -84,28 +84,27 @@ class _SignInScreenState extends State<SignInScreen> {
   /// customer profile. Otherwise fall back to the normal flow — Home for a
   /// registered user, or Sign up when the account has no profile yet.
   ///
-  /// Guests, and users without a verified email, skip the admin lookup.
+  /// Guests skip the admin lookup.
   Future<void> _handleAuthed(AuthState state) async {
     if (_routing) return;
     _routing = true;
     final AuthUser? user = state.user;
-    final String? adminKey = user?.adminKey;
     if (user == null || user.isGuest) {
       if (!mounted) return;
       context.goNamed(Routes.homeName);
       return;
     }
-    if (adminKey != null) {
-      final AdminAccessRepository adminAccess = context
-          .read<AdminAccessRepository>();
-      final bool isAdmin = await adminAccess.isAdmin(adminKey);
-      if (!mounted) return;
-      if (isAdmin) {
-        context.goNamed(Routes.adminDashboardName);
-        return;
-      }
-    }
+    final AdminAccessRepository adminAccess = context
+        .read<AdminAccessRepository>();
+    final bool isAdmin = await adminAccess.isAdmin(
+      uid: user.id,
+      verifiedEmail: user.verifiedEmail,
+    );
     if (!mounted) return;
+    if (isAdmin) {
+      context.goNamed(Routes.adminDashboardName);
+      return;
+    }
     if (state.phase == AuthPhase.needsRegistration) {
       _routing = false; // allow retry if they come back
       context.pushNamed(Routes.signUpName, extra: state.user);

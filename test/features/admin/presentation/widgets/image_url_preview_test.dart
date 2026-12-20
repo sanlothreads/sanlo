@@ -79,7 +79,9 @@ void main() {
   });
 
   testWidgets('shows Error for a failing provider', (tester) async {
-    final factory = RecordingImageProviderFactory((_) => FailingImageProvider());
+    final factory = RecordingImageProviderFactory(
+      (_) => FailingImageProvider(),
+    );
     controller.text = _url;
     await tester.pumpWidget(_host(controller, factory));
     await tester.runAsync(() async {

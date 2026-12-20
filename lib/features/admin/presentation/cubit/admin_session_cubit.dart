@@ -12,9 +12,12 @@ class AdminSessionCubit extends Cubit<AdminAccount?> {
 
   final AdminAccessRepository _repository;
 
-  /// Looks up the admin record for [mobile] and stores it.
-  Future<void> load(String? mobile) async {
-    final AdminAccount? account = await _repository.lookupAdmin(mobile);
+  /// Looks up the admin record for the signed-in user and stores it.
+  Future<void> load({String? uid, String? verifiedEmail}) async {
+    final AdminAccount? account = await _repository.lookupAdmin(
+      uid: uid,
+      verifiedEmail: verifiedEmail,
+    );
     emit(account);
   }
 }

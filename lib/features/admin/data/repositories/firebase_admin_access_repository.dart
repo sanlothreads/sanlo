@@ -2,58 +2,48 @@ import 'package:firebase_database/firebase_database.dart';
 
 import '../../domain/repositories/admin_access_repository.dart';
 
-/// Reads the Realtime Database `admin` node and checks whether a verified email
-/// (or mobile number) matches one of the admin entries, returning the matching record's name.
+/// Reads the Realtime Database `admin` node to decide whether the signed-in
+/// user is an admin, returning the matching record's name.
 ///
-/// Expected shape (matches the console):
+/// A user matches an entry keyed by their uid, or an entry whose `email`
+/// equals their verified email (compared case-insensitively):
 /// ```
 /// admin/
-///   Admin1/ { email: "owner@example.com", mobile: "+917665773775", name: "SANLO THREADS" }
-///   Admin2/ { mobile: "+919137790025", name: "HIMANSHU KUMAWAT" }
+///   <uid>/  { email: "owner@example.com", name: "SANLO THREADS", mobile: "+91..." }
+///   Admin2/ { email: "other@example.com", name: "HIMANSHU KUMAWAT" }
 /// ```
-/// Comparison is done on the last 10 digits via [normalizeMobile], so stored
-/// values with or without the +91 prefix still match the signed-in number.
 class FirebaseAdminAccessRepository implements AdminAccessRepository {
   FirebaseAdminAccessRepository({FirebaseDatabase? database})
     : _injectedDb = database;
 
   final FirebaseDatabase? _injectedDb;
-
   FirebaseDatabase get _db => _injectedDb ?? FirebaseDatabase.instance;
 
   @override
-  Future<bool> isAdmin(String? mobile) async =>
-      (await lookupAdmin(mobile)) != null;
+  Future<bool> isAdmin({String? uid, String? verifiedEmail}) async =>
+      (await lookupAdmin(uid: uid, verifiedEmail: verifiedEmail)) != null;
 
   @override
-  Future<AdminAccount?> lookupAdmin(String? mobile) async {
-    final String target = normalizeAdminKey(mobile);
-    if (target.isEmpty) return null;
-
+  Future<AdminAccount?> lookupAdmin({
+    String? uid,
+    String? verifiedEmail,
+  }) async {
     try {
+      final String id = (uid ?? '').trim();
+      if (id.isNotEmpty) {
+        final DataSnapshot byUid = await _db.ref('admin/$id').get();
+        if (byUid.exists) return _toAccount(byUid.value);
+      }
+      final String email = normalizeEmail(verifiedEmail);
+      if (email.isEmpty) return null;
       final DataSnapshot snapshot = await _db.ref('admin').get();
-      if (!snapshot.exists || snapshot.value == null) return null;
-
       final Object? value = snapshot.value;
-      if (value is! Map) return null;
-
+      if (!snapshot.exists || value is! Map) return null;
       for (final Object? entry in value.values) {
         if (entry is Map) {
-          final Object? storedMobile = entry['mobile'];
-          final Object? storedEmail = entry['email'];
-          final bool matches =
-              (storedMobile is String &&
-                  normalizeAdminKey(storedMobile) == target) ||
-              (storedEmail is String &&
-                  normalizeAdminKey(storedEmail) == target);
-          if (matches) {
-            final Object? name = entry['name'];
-            return AdminAccount(
-              name: name is String ? name : 'Admin',
-              mobile: storedMobile is String
-                  ? storedMobile
-                  : (storedEmail as String? ?? ''),
-            );
+          final Object? stored = entry['email'];
+          if (stored is String && normalizeEmail(stored) == email) {
+            return _toAccount(entry);
           }
         }
       }
@@ -63,5 +53,14 @@ class FirebaseAdminAccessRepository implements AdminAccessRepository {
       // issue never grants admin access.
       return null;
     }
+  }
+
+  AdminAccount _toAccount(Object? data) {
+    final Object? name = data is Map ? data['name'] : null;
+    final Object? mobile = data is Map ? data['mobile'] : null;
+    return AdminAccount(
+      name: name is String ? name : 'Admin',
+      mobile: mobile is String ? mobile : '',
+    );
   }
 }

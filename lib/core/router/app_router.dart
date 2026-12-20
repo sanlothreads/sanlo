@@ -389,7 +389,7 @@ class _AdminGuardState extends State<_AdminGuard> {
       return; // build() will schedule the redirect
     }
 
-    _resolve(auth.user?.adminKey); // async; updates _access via setState
+    _resolve(auth.user); // async; updates _access via setState
   }
 
   Future<void> _awaitRestore() async {
@@ -402,14 +402,17 @@ class _AdminGuardState extends State<_AdminGuard> {
       setState(() => _access = _AdminAccess.denied);
       return;
     }
-    await _resolve(settled.user?.adminKey);
+    await _resolve(settled.user);
   }
 
-  Future<void> _resolve(String? mobile) async {
+  Future<void> _resolve(AuthUser? user) async {
     try {
       final AdminAccessRepository access = context
           .read<AdminAccessRepository>();
-      final bool isAdmin = await access.isAdmin(mobile);
+      final bool isAdmin = await access.isAdmin(
+        uid: user?.id,
+        verifiedEmail: user?.verifiedEmail,
+      );
       if (!mounted) return;
       setState(
         () => _access = isAdmin ? _AdminAccess.granted : _AdminAccess.denied,

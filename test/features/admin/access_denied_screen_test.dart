@@ -12,29 +12,28 @@ void main() {
         "Access Denied — you don't have permission to access this page";
 
     testWidgets(
-        'presents the exact access-denied message and a single "Go to Home" button',
-        (WidgetTester tester) async {
-      // Pump the screen on its own (Req 6.2, 6.3).
-      await tester.pumpWidget(
-        const MaterialApp(home: AccessDeniedScreen()),
-      );
-      await tester.pumpAndSettle();
+      'presents the exact access-denied message and a single "Go to Home" button',
+      (WidgetTester tester) async {
+        // Pump the screen on its own (Req 6.2, 6.3).
+        await tester.pumpWidget(const MaterialApp(home: AccessDeniedScreen()));
+        await tester.pumpAndSettle();
 
-      // Req 6.2 — the exact message text is present.
-      expect(find.text(kMessage), findsOneWidget);
+        // Req 6.2 — the exact message text is present.
+        expect(find.text(kMessage), findsOneWidget);
 
-      // Req 6.3 — exactly one PrimaryButton labelled "Go to Home".
-      final Finder primaryButtons = find.byType(PrimaryButton);
-      expect(primaryButtons, findsOneWidget);
-      expect(
-        tester.widget<PrimaryButton>(primaryButtons).label,
-        'Go to Home',
-      );
-    });
+        // Req 6.3 — exactly one PrimaryButton labelled "Go to Home".
+        final Finder primaryButtons = find.byType(PrimaryButton);
+        expect(primaryButtons, findsOneWidget);
+        expect(
+          tester.widget<PrimaryButton>(primaryButtons).label,
+          'Go to Home',
+        );
+      },
+    );
 
-    testWidgets(
-        'tapping "Go to Home" navigates to the home route',
-        (WidgetTester tester) async {
+    testWidgets('tapping "Go to Home" navigates to the home route', (
+      WidgetTester tester,
+    ) async {
       // Minimal router with an access-denied route and a home route (Req 6.4).
       final GoRouter router = GoRouter(
         initialLocation: Routes.accessDeniedPath,
@@ -54,9 +53,7 @@ void main() {
         ],
       );
 
-      await tester.pumpWidget(
-        MaterialApp.router(routerConfig: router),
-      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
 
       // Sanity: we start on the access-denied route.
@@ -67,8 +64,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Req 6.4 — current location is Routes.homePath.
-      final String location = router
-          .routerDelegate.currentConfiguration.uri
+      final String location = router.routerDelegate.currentConfiguration.uri
           .toString();
       expect(location, Routes.homePath);
     });
