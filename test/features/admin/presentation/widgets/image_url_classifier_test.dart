@@ -4,8 +4,10 @@ import 'package:sanlo/features/admin/presentation/widgets/image_url_preview.dart
 void main() {
   group('normalizeImageUrl', () {
     test('trims leading and trailing whitespace', () {
-      expect(normalizeImageUrl('  \n https://a.com/x.png \t'),
-          'https://a.com/x.png');
+      expect(
+        normalizeImageUrl('  \n https://a.com/x.png \t'),
+        'https://a.com/x.png',
+      );
     });
 
     test('whitespace-only becomes empty', () {
@@ -15,10 +17,12 @@ void main() {
 
   group('classifyImageUrl empty', () {
     for (final String raw in ['', ' ', '   ', '\n', ' \t\n ']) {
-      test('"${raw.replaceAll('\n', '\\n').replaceAll('\t', '\\t')}" is empty',
-          () {
-        expect(classifyImageUrl(raw), isA<ImageUrlEmpty>());
-      });
+      test(
+        '"${raw.replaceAll('\n', '\\n').replaceAll('\t', '\\t')}" is empty',
+        () {
+          expect(classifyImageUrl(raw), isA<ImageUrlEmpty>());
+        },
+      );
     }
   });
 

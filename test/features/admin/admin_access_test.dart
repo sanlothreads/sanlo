@@ -14,27 +14,33 @@ void main() {
   });
 
   group('MockAdminAccessRepository', () {
-    final repo = MockAdminAccessRepository();
+    final repo = MockAdminAccessRepository(
+      admins: <String, String>{
+        'A1DE81s9S0bUwDahQNOBxywdyXi1': 'SANLO THREADS',
+        'Owner@Example.com': 'HIMANSHU KUMAWAT',
+      },
+    );
 
-    test('matches seeded admin numbers in any format', () async {
-      expect(await repo.isAdmin('+917665773775'), isTrue);
-      expect(await repo.isAdmin('7665773775'), isTrue);
-      expect(await repo.isAdmin('+91 91377 90025'), isTrue);
+    test('matches an entry keyed by the uid, with no verified email', () async {
+      final a = await repo.lookupAdmin(uid: 'A1DE81s9S0bUwDahQNOBxywdyXi1');
+      expect(a?.name, 'SANLO THREADS');
     });
 
-    test('lookupAdmin returns the admin name', () async {
-      final a = await repo.lookupAdmin('7665773775');
-      expect(a, isNotNull);
-      expect(a!.name, 'SANLO THREADS');
-      final b = await repo.lookupAdmin('+919137790025');
-      expect(b!.name, 'HIMANSHU KUMAWAT');
-      expect(await repo.lookupAdmin('+919999999999'), isNull);
+    test('matches a verified email case-insensitively', () async {
+      final a = await repo.lookupAdmin(
+        uid: 'some-other-uid',
+        verifiedEmail: ' owner@example.COM ',
+      );
+      expect(a?.name, 'HIMANSHU KUMAWAT');
     });
 
-    test('rejects non-admin and empty numbers', () async {
-      expect(await repo.isAdmin('+919999999999'), isFalse);
-      expect(await repo.isAdmin(null), isFalse);
-      expect(await repo.isAdmin(''), isFalse);
+    test('rejects unknown, empty, and missing identities', () async {
+      expect(
+        await repo.isAdmin(uid: 'unknown', verifiedEmail: 'x@example.com'),
+        isFalse,
+      );
+      expect(await repo.isAdmin(uid: '', verifiedEmail: ''), isFalse);
+      expect(await repo.isAdmin(), isFalse);
     });
   });
 }

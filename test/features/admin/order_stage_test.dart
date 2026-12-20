@@ -21,12 +21,16 @@ void main() {
     });
 
     test('advance action labels', () {
-      expect(OrderStage.ordered.advanceActionLabel,
-          'Mark as "Measurement done"');
+      expect(
+        OrderStage.ordered.advanceActionLabel,
+        'Mark as "Measurement done"',
+      );
       expect(OrderStage.finalTouchUp.advanceActionLabel, 'Mark as "All set"');
       expect(OrderStage.allSet.advanceActionLabel, isNull);
-      expect(OrderStage.ordered.advanceActionLabelShort,
-          'Mark "Measurement done"');
+      expect(
+        OrderStage.ordered.advanceActionLabelShort,
+        'Mark "Measurement done"',
+      );
     });
   });
 }

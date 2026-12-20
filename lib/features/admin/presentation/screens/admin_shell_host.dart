@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../auth/domain/entities/auth_user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../domain/repositories/admin_access_repository.dart';
 import '../../domain/repositories/admin_repository.dart';
@@ -30,9 +31,8 @@ class AdminShellHost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AdminRepository repo = context.read<AdminRepository>();
-    final AdminAccessRepository access =
-        context.read<AdminAccessRepository>();
-    final String? mobile = context.read<AuthBloc>().state.user?.adminKey;
+    final AdminAccessRepository access = context.read<AdminAccessRepository>();
+    final AuthUser? user = context.read<AuthBloc>().state.user;
 
     return MultiBlocProvider(
       providers: <BlocProvider>[
@@ -49,7 +49,9 @@ class AdminShellHost extends StatelessWidget {
           create: (_) => AdminCustomersCubit(repo)..load(),
         ),
         BlocProvider<AdminSessionCubit>(
-          create: (_) => AdminSessionCubit(access)..load(mobile),
+          create: (_) =>
+              AdminSessionCubit(access)
+                ..load(uid: user?.id, verifiedEmail: user?.verifiedEmail),
         ),
       ],
       child: BlocBuilder<AdminSessionCubit, AdminAccount?>(

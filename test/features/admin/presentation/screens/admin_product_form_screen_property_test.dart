@@ -4,8 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:glados/glados.dart'
-    show AnyUtils, Generator, any;
+import 'package:glados/glados.dart' show AnyUtils, Generator, any;
 import 'package:sanlo/features/admin/domain/entities/admin_product.dart';
 import 'package:sanlo/features/admin/presentation/cubit/admin_products_cubit.dart';
 import 'package:sanlo/features/admin/presentation/cubit/admin_products_state.dart';

@@ -70,7 +70,10 @@ class _SplashScreenState extends State<SplashScreen> {
     // error routes to Home rather than granting admin access.
     final AdminAccessRepository adminAccess = context
         .read<AdminAccessRepository>();
-    final bool isAdmin = await adminAccess.isAdmin(state.user?.adminKey);
+    final bool isAdmin = await adminAccess.isAdmin(
+      uid: state.user?.id,
+      verifiedEmail: state.user?.verifiedEmail,
+    );
     if (!mounted) return;
     context.goNamed(isAdmin ? Routes.adminDashboardName : Routes.homeName);
   }

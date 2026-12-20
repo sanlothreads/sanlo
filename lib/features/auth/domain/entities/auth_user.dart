@@ -34,8 +34,8 @@ class AuthUser extends Equatable {
 
   /// The email address Firebase has verified for this session (Google sign-in,
   /// or an email/password account whose address was confirmed). Never persisted.
-  /// Admin access is granted only from this value, because [email] on the
-  /// profile is user-editable and [mobile] is no longer verified.
+  /// Admin entries are matched on this value (or the uid), never on [email],
+  /// because the profile email is user-editable.
   final String? verifiedEmail;
 
   const AuthUser({
@@ -111,14 +111,6 @@ class AuthUser extends Equatable {
           ? this.verifiedEmail
           : verifiedEmail as String?,
     );
-  }
-
-  /// The key used to look this user up on the admin allow-list: the
-  /// Firebase-verified email, or `null` when none (guests, unverified email
-  /// accounts), in which case the user can never be an admin.
-  String? get adminKey {
-    final String? e = verifiedEmail?.trim();
-    return (e == null || e.isEmpty) ? null : e;
   }
 
   @override

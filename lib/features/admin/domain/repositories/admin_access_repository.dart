@@ -14,18 +14,21 @@ class AdminAccount extends Equatable {
   List<Object?> get props => [name, mobile];
 }
 
-/// Decides whether a signed-in mobile number belongs to a shop admin and, when
-/// it does, returns the matching admin record.
+/// Decides whether the signed-in user is a shop admin and, when they are,
+/// returns the matching admin record.
 ///
-/// Backed by the Firebase Realtime Database `admin` node in production; a mock
-/// implementation is used in tests. The presentation layer (router gate / sign
-/// in) depends only on this interface.
+/// A user is an admin when the `admin` node has an entry keyed by their
+/// Firebase uid, or an entry whose `email` equals their Firebase-verified
+/// email. Backed by the Firebase Realtime Database in production; a mock
+/// implementation is used in tests.
 abstract interface class AdminAccessRepository {
-  /// Returns the matching [AdminAccount] when [mobile] is an admin, else null.
-  Future<AdminAccount?> lookupAdmin(String? mobile);
+  /// Returns the matching [AdminAccount], or null when the user is not an
+  /// admin. Pass only a Firebase-verified email as [verifiedEmail]: the
+  /// profile email is user-editable and must never grant admin access.
+  Future<AdminAccount?> lookupAdmin({String? uid, String? verifiedEmail});
 
-  /// Convenience: true when [mobile] matches an admin entry.
-  Future<bool> isAdmin(String? mobile);
+  /// Convenience: true when [lookupAdmin] finds an admin record.
+  Future<bool> isAdmin({String? uid, String? verifiedEmail});
 }
 
 /// Normalises a phone number to its last 10 digits for comparison, so
@@ -38,12 +41,5 @@ String normalizeMobile(String? mobile) {
   return digits.substring(digits.length - 10);
 }
 
-/// Normalises an admin lookup key. An email (contains `@`) is trimmed and
-/// lower-cased; anything else is treated as a phone number and reduced with
-/// [normalizeMobile].
-String normalizeAdminKey(String? key) {
-  if (key == null) return '';
-  final String trimmed = key.trim();
-  if (trimmed.contains('@')) return trimmed.toLowerCase();
-  return normalizeMobile(trimmed);
-}
+/// Normalises an email for comparison: trimmed and lower-cased.
+String normalizeEmail(String? email) => (email ?? '').trim().toLowerCase();
